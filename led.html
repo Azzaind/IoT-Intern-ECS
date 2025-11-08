@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Led Control</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="layouts">
+      <section class="navbar">
+        <h3>HAY</h3>
+      </section>
+      <section class="leds">
+        <div class="led">
+          <img src="assets/led-off.png" class="led-image" id="dapurLedImage"/>
+          <p class="led-text-location">Dapur</p>
+          <button class="item-led" id="ledDapur" onclick="setDapurLed()">TURN ON</button>
+        </div>
+        <div class="led">
+          <img src="assets/led-off.png" class="led-image" id="kamarLedImage" />
+          <p class="led-text-location">Kamar</p>
+          <button class="item-led" id="ledKamar" onclick="setKamarLed()">TURN ON</button>
+        </div>
+        <div class="led">
+          <img src="assets/led-off.png" class="led-image" id="terasLedImage" />
+          <p class="led-text-location">Teras</p>
+          <button class="item-led" id="ledTeras" onclick="setTerasLed()">TURN ON</button>
+        </div>
+        <div class="led">
+          <img src="assets/led-off.png" class="led-image" />
+          <p class="led-text-location">Living</p>
+          <button class="item-led" id="ledLiving" onclick="setLivingled()">TURN ON</button>
+        </div>
+      </section>
+    </div>
+    <script src="main.js"></script>
+  </body>
+</html>

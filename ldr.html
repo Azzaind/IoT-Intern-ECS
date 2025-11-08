@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kontrol Rumah ESP32</title>
+  <style>
+    body { font-family: Arial; background: #eef1f4; text-align:center; margin-top:40px; }
+    button { padding:12px 24px; margin:10px; font-size:18px; border:none; border-radius:8px; cursor:pointer; background:#007bff; color:white; }
+    .sensor-box { margin-top:30px; padding:15px; background:white; border-radius:10px; display:inline-block; box-shadow:0 0 8px rgba(0,0,0,0.1); }
+    .small { padding:8px 12px; font-size:14px; border-radius:6px; }
+    #servoControls { margin-top:18px; }
+  </style>
+</head>
+<body>
+  <h2>💡 Kontrol Lampu ESP32</h2>
+  <button onclick="toggle('dapur')">Toggle Dapur</button>
+  <button onclick="toggle('kamar')">Toggle Kamar</button>
+  <button onclick="toggle('teras')">Toggle Teras</button>
+  <button id="buzzerBtn">Toggle Buzzer</button>
+
+  <div id="status" style="margin-top:12px;"></div>
+
+  <div class="sensor-box">
+    <h3>📟 Sensor LDR</h3>
+    <p id="ldrValue">Membaca...</p>
+  </div>
+
+  <div class="sensor-box" id="servoBox" style="display:block; margin-top:18px;">
+    <h3>🌀 Kontrol Servo</h3>
+    <div id="servoControls">
+      <button class="small" onclick="toggleServo()">Toggle Servo</button>
+      <button class="small" onclick="setServoAngle(0)">Set 0° (Close)</button>
+      <button class="small" onclick="setServoAngle(90)">Set 90° (Open)</button>
+    </div>
+    <p style="margin-top:8px;">Status Servo: <span id="servoValue">Membaca...</span></p>
+  </div>
+
+  <script>
+    const baseUrl = "http://10.3.48.86";
+
+    async function toggle(room) {
+      try {
+        await fetch(`${baseUrl}/${room}`, { method: "POST" });
+        updateStatus();
+      } catch (e) {
+        console.error(e);
+        document.getElementById("status").innerText = "Tidak terhubung ke ESP32";
+      }
+    }
+
+    async function toggleServo() {
+      try {
+        await fetch(`${baseUrl}/servo`, { method: "POST" }); // tetap panggil toggle yang sudah ada di firmware
+        updateStatus();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function setServoAngle(angle) {
+      try {
+        // gunakan endpoint baru /servo/set?angle=xxx (POST)
+        await fetch(`${baseUrl}/servo/set?angle=${angle}`, { method: "POST" });
+        updateStatus();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function updateStatus() {
+      try {
+        const res = await fetch(`${baseUrl}/status`);
+        const data = await res.json();
+        document.getElementById("status").innerHTML = `Dapur: <b>${data.dapur}</b> | Kamar: <b>${data.kamar}</b> | Teras: <b>${data.teras}</b> | Buzzer: <b>${data.buzzer}</b>`;
+        // servo bisa dikembalikan sebagai string "90°" atau "0°" sesuai firmware
+        if (data.servo !== undefined) {
+          document.getElementById("servoValue").innerText = data.servo;
+        } else {
+          // fallback: coba endpoint /servo (GET) jika tidak ada di status
+          const s = await fetch(`${baseUrl}/servo`);
+          const txt = await s.text();
+          document.getElementById("servoValue").innerText = txt;
+        }
+      } catch (e) {
+        document.getElementById("status").innerText = "Tidak terhubung ke ESP32";
+        document.getElementById("servoValue").innerText = "Tidak terhubung";
+      }
+    }
+
+    async function updateLDR() {
+      try {
+        const res = await fetch(`${baseUrl}/ldr`);
+        const txt = await res.text();
+        // jika firmware mengirim JSON, kita parse, tapi current sketch mengirim JSON string -> handle kedua kasus
+        try {
+          const j = JSON.parse(txt);
+          document.getElementById("ldrValue").innerText = `Nilai Cahaya: ${j.percent}% | ${j.lux} lx`;
+        } catch {
+          document.getElementById("ldrValue").innerText = `Nilai Cahaya: ${txt}`;
+        }
+      } catch (e) {
+        document.getElementById("ldrValue").innerText = "Gagal membaca LDR";
+      }
+    }
+
+    document.getElementById("buzzerBtn").addEventListener("click", async () => {
+      try {
+        await fetch(`${baseUrl}/buzzer`, { method: "POST" });
+        updateStatus();
+      } catch (e) {
+        console.error(e);
+      }
+    });
+
+    // interval
+    setInterval(updateLDR, 1000);
+    setInterval(updateStatus, 2000);
+    updateLDR();
+    updateStatus();
+  </script>
+</body>
+</html>
